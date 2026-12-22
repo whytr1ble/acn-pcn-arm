@@ -16,6 +16,6 @@ test_snapshot (test_trace.Explanation.test_snapshot) ... ok
 test_source_and_input (test_trace.Explanation.test_source_and_input) ... ok
 
 ----------------------------------------------------------------------
-Ran 16 tests in 3.526s
+Ran 16 tests in 3.660s
 
 OK
