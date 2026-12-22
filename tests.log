@@ -1,0 +1,21 @@
+test_admin_role_change (test_app.Database.test_admin_role_change) ... ok
+test_duplicate_units (test_app.Database.test_duplicate_units) ... ok
+test_history (test_app.Database.test_history) ... ok
+test_viewer (test_app.Database.test_viewer) ... ok
+test_above (test_app.Rules.test_above) ... ok
+test_below (test_app.Rules.test_below) ... ok
+test_equal_both (test_app.Rules.test_equal_both) ... ok
+test_invalid_code (test_app.Rules.test_invalid_code) ... ok
+test_limits_kpa (test_app.Rules.test_limits_kpa) ... ok
+test_missing_pressure (test_app.Rules.test_missing_pressure) ... ok
+test_pressure_rounding (test_app.Rules.test_pressure_rounding) ... ok
+test_unavailable (test_app.Rules.test_unavailable) ... ok
+test_examples (test_trace.Explanation.test_examples) ... ok
+test_missing_and_unlimited (test_trace.Explanation.test_missing_and_unlimited) ... ok
+test_snapshot (test_trace.Explanation.test_snapshot) ... ok
+test_source_and_input (test_trace.Explanation.test_source_and_input) ... ok
+
+----------------------------------------------------------------------
+Ran 16 tests in 3.526s
+
+OK
