@@ -7,17 +7,18 @@ from tkinter import filedialog, messagebox, ttk
 from domain import FAIL, KG, MPA, PASS, UNKNOWN, fmt
 from service import DATABASE, KINDS, ROLES, Service
 
-NAVY = "#112c42"
-INK = "#14334a"
-GREY = "#50687a"
-ACCENT = "#006c68"
-MINT = "#98ebdc"
-PAPER = "#ffffff"
-BG = "#eef3f6"
-BORDER = "#d9e3ea"
-FONT = "Segoe UI" if sys.platform == "win32" else "DejaVu Sans"
-COLORS = {PASS: ("#d5f4e9", "#075c47"), FAIL: ("#ffe9de", "#983819"),
-          UNKNOWN: ("#fff2cb", "#785714")}
+INK = "#292536"
+GREY = "#635F73"
+ACCENT = "#8B75C9"
+HOVER = "#7561AF"
+PURPLE = "#58428E"
+TINT = "#EEE9FB"
+PAPER = "#FFFFFF"
+BG = "#F5F3FA"
+BORDER = "#E2DDEC"
+FONT = "Segoe UI"
+COLORS = {PASS: ("#DFF6EA", "#116345"), FAIL: ("#FDE7EA", "#A42C42"),
+          UNKNOWN: ("#FFF3D6", "#835313")}
 TITLES = {"sections": "Участки", "aircraft": "Воздушные суда",
           "acn_rows": "Таблица ACN", "users": "Пользователи",
           "new": "Новая проверка", "history": "История"}
@@ -37,12 +38,24 @@ def label(parent, text, size=15, color=INK, bold=False, **kw):
                     pady=0, bg=parent["bg"], anchor="w", justify="left", **kw)
 
 
+def card(parent, **kw):
+    return panel(parent, highlightthickness=1, highlightbackground=BORDER, highlightcolor=BORDER, **kw)
+
+
 def button(parent, text, command, primary=False, bg=None, fg=None):
-    return tk.Button(parent, text=text, command=command, font=font(14, True),
-                     bg=bg or (ACCENT if primary else "#e2ebf0"),
-                     fg=fg or (PAPER if primary else INK), relief="flat",
-                     bd=0, highlightthickness=0, activebackground=MINT,
-                     activeforeground=INK, cursor="hand2", padx=16, pady=10)
+    normal = bg or (ACCENT if primary else TINT)
+    hover = HOVER if primary else ("#E4DCF7" if normal != PAPER else BG)
+    tone = fg or (PAPER if primary else PURPLE)
+    action = tk.Button(parent, text=text, command=command, font=font(14, True),
+                       bg=normal, fg=tone, relief="flat", overrelief="flat",
+                       bd=0, highlightthickness=1, highlightbackground=normal,
+                       highlightcolor=PURPLE, activebackground=hover,
+                       activeforeground=tone, cursor="hand2", padx=16, pady=9)
+    def shade(color):
+        action.configure(bg=color, highlightbackground=color)
+    action.bind("<Enter>", lambda _: shade(hover))
+    action.bind("<Leave>", lambda _: shade(normal))
+    return action
 
 
 def entry(parent, options=None, password=False, width=28):
@@ -62,10 +75,11 @@ def field(parent, title, opts=None, password=False):
 
 
 def logo(parent):
-    icon = tk.Canvas(parent, width=46, height=42, bg=NAVY, highlightthickness=0)
-    for x, y in ((4, 17), (41, 28)):
-        icon.create_line(x, 38, y, 4, fill=MINT, width=3)
-    icon.create_line(22, 38, 22, 3, fill=PAPER, width=2, dash=(7, 5))
+    icon = tk.Canvas(parent, width=42, height=42, bg=parent["bg"], highlightthickness=0)
+    icon.create_oval(1, 1, 41, 41, fill=ACCENT, outline="")
+    for x, y in ((9, 17), (33, 25)):
+        icon.create_line(x, 32, y, 9, fill=PAPER, width=2)
+    icon.create_line(21, 33, 21, 9, fill=PAPER, width=2, dash=(5, 4))
     return icon
 
 
@@ -84,19 +98,37 @@ class App:
         root.minsize(1000, 655)
         root.configure(bg=BG)
         root.protocol("WM_DELETE_WINDOW", self.close)
+        global FONT
+        from tkinter import font as tkfont
+        FONT = "Segoe UI" if "Segoe UI" in tkfont.families(root) else "DejaVu Sans"
         style = ttk.Style(root)
         style.theme_use("clam")
-        style.configure("TEntry", padding=8, bordercolor=BORDER, fieldbackground=PAPER)
-        style.configure("TCombobox", padding=8, bordercolor=BORDER, arrowsize=17)
-        style.map("TCombobox", fieldbackground=[("readonly", PAPER)],
-                  foreground=[("readonly", INK)])
+        style.configure(".", font=font(14), foreground=INK, background=BG,
+                        bordercolor=BORDER, focuscolor=ACCENT, troughcolor=BG)
+        for control in ("TEntry", "TCombobox"):
+            style.configure(control, padding=8, bordercolor=BORDER, fieldbackground=PAPER,
+                            lightcolor=PAPER, darkcolor=PAPER, background=BG,
+                            arrowcolor=PURPLE, arrowsize=16, insertcolor=INK,
+                            selectbackground=TINT, selectforeground=PURPLE)
+            style.map(control, fieldbackground=[("readonly", PAPER)],
+                      foreground=[("readonly", INK)], bordercolor=[("focus", ACCENT),
+                      ("active", ACCENT)], background=[("active", TINT)])
         style.configure("Treeview", rowheight=36, font=font(14), foreground=INK,
                         borderwidth=0, background=PAPER, fieldbackground=PAPER)
-        style.configure("Treeview.Heading", padding=(7, 10), font=font(13, True),
-                        background="#dce8ee", foreground=INK, relief="flat")
-        style.map("Treeview", background=[("selected", ACCENT)],
-                  foreground=[("selected", PAPER)])
-        root.option_add("*TCombobox*Listbox.font", font(15))
+        style.configure("Treeview.Heading", padding=(6, 9), font=font(13, True),
+                        background=BG, foreground=GREY, relief="flat",
+                        lightcolor=BG, darkcolor=BG)
+        style.map("Treeview.Heading", background=[("active", TINT)])
+        style.map("Treeview", background=[("selected", "#E6DEFA")],
+                  foreground=[("selected", "#44316E")])
+        for axis in ("Vertical", "Horizontal"):
+            name = axis + ".TScrollbar"
+            style.configure(name, background=BORDER, troughcolor=BG, arrowcolor=GREY,
+                            lightcolor=BORDER, darkcolor=BORDER, arrowsize=13)
+            style.map(name, background=[("active", ACCENT), ("pressed", HOVER)])
+        for prop, value in (("font", font(15)), ("background", PAPER), ("foreground", INK),
+                            ("selectBackground", TINT), ("selectForeground", PURPLE)):
+            root.option_add("*TCombobox*Listbox." + prop, value)
         self.login_page()
 
     def close(self):
@@ -111,22 +143,25 @@ class App:
     def login_page(self):
         self.service.logout()
         self.clear()
-        group = panel(self.root)
-        group.place(relx=.5, rely=.5, width=895, height=464, anchor="center")
-        brand = panel(group, NAVY, padx=34, pady=37, width=456)
+        group = card(self.root)
+        group.place(relx=.5, rely=.5, width=900, height=464, anchor="center")
+        brand = panel(group, TINT, padx=36, pady=40, width=454)
         brand.pack(side="left", fill="y")
         brand.pack_propagate(False)
-        logo(brand).pack(anchor="w")
-        label(brand, "ACN–PCN", 38, PAPER, True).pack(anchor="w", pady=(30, 14))
-        label(brand, "Контроль прочности\nаэродромных покрытий", 24, PAPER,
-              True).pack(anchor="w")
-        label(brand, "Учебное рабочее место", 16, MINT, True).pack(anchor="w", pady=(55, 10))
+        emblem = panel(brand, TINT)
+        emblem.pack(anchor="w")
+        logo(emblem).pack(side="left", padx=(0, 12))
+        label(emblem, "ACN–PCN", 24, PURPLE, True).pack(side="left")
+        label(brand, "Контроль прочности\nаэродромных покрытий", 25, INK,
+              True).pack(anchor="w", pady=(48, 36))
+        panel(brand, ACCENT, width=42, height=3).pack(anchor="w")
+        label(brand, "Учебное рабочее место", 16, PURPLE, True).pack(anchor="w", pady=(22, 10))
         label(brand, "Исторический метод сравнения индексов.\n"
               "Для принятия решений о полётах\nсистема не предназначена.",
-              15, "#c8dae5").pack(anchor="w")
-        form = panel(group, padx=42, pady=42)
+              15, GREY).pack(anchor="w")
+        form = panel(group, padx=44, pady=46)
         form.pack(side="left", fill="both", expand=True)
-        label(form, "Вход в систему", 25, INK, True).pack(anchor="w", pady=(0, 28))
+        label(form, "Вход в систему", 26, INK, True).pack(anchor="w", pady=(0, 30))
         self.login_box = field(form, "Логин")
         self.password_box = field(form, "Пароль", password=True)
         self.signin = button(form, "Войти", self.authenticate, True)
@@ -145,26 +180,29 @@ class App:
 
     def page(self, selected):
         self.clear()
-        top = panel(self.root, NAVY, padx=28, pady=9)
+        top = panel(self.root, PAPER, padx=28, pady=9)
         top.pack(fill="x")
         logo(top).pack(side="left", padx=(0, 14))
-        label(top, "ACN–PCN", 22, PAPER, True).pack(side="left")
+        label(top, "ACN–PCN", 22, INK, True).pack(side="left")
         label(top, "Контроль аэродромных покрытий", 15,
-              "#bbd0dc").pack(side="left", padx=25)
-        button(top, "Выйти", self.login_page, bg="#25465e",
-               fg=PAPER).pack(side="right", padx=(21, 0))
+              GREY).pack(side="left", padx=25)
+        button(top, "Выйти", self.login_page).pack(side="right", padx=(21, 0))
         me = ROLES[self.user["role"]] + "   /   " + self.user["login"]
-        label(top, me, 14, MINT, True).pack(side="right")
-        nav = panel(self.root, PAPER, padx=21, pady=6)
+        label(top, me, 14, PURPLE, True).pack(side="right")
+        nav = panel(self.root, PAPER, padx=21, pady=0)
         nav.pack(fill="x")
         tabs = {"admin": ("users",), "viewer": ("history",),
                 "expert": ("new", "sections", "aircraft", "acn_rows", "history")}
         self.tabs = {}
         for key in tabs[self.user["role"]]:
-            self.tabs[key] = button(nav, TITLES[key], lambda k=key: self.show(k),
-                                    bg="#d9f3ee" if key == selected else PAPER,
-                                    fg=ACCENT if key == selected else GREY)
-            self.tabs[key].pack(side="left", padx=3)
+            slot = panel(nav)
+            slot.pack(side="left", padx=3)
+            active = key == selected
+            self.tabs[key] = button(slot, TITLES[key], lambda k=key: self.show(k),
+                                    bg=PAPER, fg=PURPLE if active else GREY)
+            self.tabs[key].pack()
+            panel(slot, ACCENT if active else PAPER, height=3).pack(fill="x")
+        panel(self.root, BORDER, height=1).pack(fill="x")
         label(self.root, "Учебный режим   •   Исторический метод ACN–PCN   •   "
               "Результат не определяет допуск к полётам", 13, GREY).pack(
                   side="bottom", pady=(7, 13))
@@ -196,9 +234,9 @@ class App:
         sections = self.service.catalog("sections")
         aircraft = self.service.catalog("aircraft")
         rows = self.service.catalog("acn_rows")
-        left = panel(self.body, padx=24, pady=21)
+        left = card(self.body, padx=24, pady=21)
         left.pack(side="left", fill="both", expand=True, padx=(0, 10))
-        right = panel(self.body, NAVY, padx=24, pady=21, width=405)
+        right = card(self.body, padx=24, pady=21, width=405)
         right.pack(side="right", fill="both")
         right.pack_propagate(False)
         self.section = field(left, "Участок покрытия", [s["name"] for s in sections])
@@ -212,12 +250,13 @@ class App:
         self.unit.pack(side="right")
         hint = label(left, "", 13, GREY, wraplength=480)
         hint.pack(anchor="w", pady=(9, 15))
-        label(right, "ПРОФИЛЬ УЧАСТКА", 13, MINT, True).pack(anchor="w")
-        code = label(right, "", 29, PAPER, True)
+        label(right, "ПРОФИЛЬ УЧАСТКА", 13, PURPLE, True).pack(anchor="w")
+        code = label(right, "", 29, PURPLE, True)
         code.pack(anchor="w", pady=(12, 19))
-        description = label(right, "", 15, PAPER, wraplength=353)
+        panel(right, BORDER, height=1).pack(fill="x", pady=(0, 18))
+        description = label(right, "", 15, INK, wraplength=353)
         description.pack(anchor="w")
-        note = label(right, "", 13, "#c8dce7", wraplength=350)
+        note = label(right, "", 13, GREY, wraplength=350)
         note.pack(anchor="w", side="bottom")
 
         def section_changed(_=None):
@@ -287,16 +326,16 @@ class App:
         cards = panel(self.body, BG)
         cards.pack(fill="x", pady=(0, 13))
         cards.columnconfigure((0, 1), weight=1, uniform="same")
-        left = panel(cards, padx=20, pady=14)
-        right = panel(cards, padx=20, pady=14)
+        left = card(cards, padx=20, pady=14)
+        right = card(cards, padx=20, pady=14)
         left.grid(row=0, column=0, sticky="nsew", padx=(0, 7))
         right.grid(row=0, column=1, sticky="nsew", padx=(7, 0))
-        label(left, "СОПОСТАВЛЕНИЕ ACN И PCN", 13, GREY, True).pack(anchor="w")
+        label(left, "СОПОСТАВЛЕНИЕ ACN И PCN", 13, PURPLE, True).pack(anchor="w")
         eq = f"{fmt(row.get('acn'))} {compare(r['acn_ok'])} {r['pcn_number']}"
         label(left, eq if r["acn_ok"] is not None else "Нет значения ACN",
               22, INK, True).pack(anchor="w", pady=8)
         label(left, f"PCN − ACN  =  {fmt(r['delta'])}", 15, GREY).pack(anchor="w")
-        label(right, "ДАВЛЕНИЕ В ШИНАХ", 13, GREY, True).pack(anchor="w")
+        label(right, "ДАВЛЕНИЕ В ШИНАХ", 13, PURPLE, True).pack(anchor="w")
         if r["pressure_class"] == "W":
             pressure = "Без ограничения"
         elif r["pressure_ok"] is None:
@@ -309,10 +348,11 @@ class App:
         value = fmt(row.get("pressure")) + (" " + row["pressure_unit"] if row.get("pressure") else "")
         label(right, f"Категория {r['pressure_class']}   /   Исходное значение  {value}",
               14, GREY).pack(anchor="w")
-        info = panel(self.body, padx=20, pady=14)
+        info = card(self.body, padx=20, pady=14)
         info.pack(fill="both", expand=True)
-        label(info, "ХОД ПРОВЕРКИ И ИСТОЧНИКИ", 13, GREY, True).pack(anchor="w", pady=(0, 6))
-        text = tk.Text(info, height=3, relief="flat", fg=INK, font=font(14),
+        label(info, "ХОД ПРОВЕРКИ И ИСТОЧНИКИ", 13, PURPLE, True).pack(anchor="w", pady=(0, 6))
+        text = tk.Text(info, height=3, relief="flat", fg=INK, bg=PAPER, selectbackground=TINT, selectforeground=INK,
+                       font=font(14),
                        wrap="word", spacing3=3, highlightthickness=0, padx=0)
         bar = ttk.Scrollbar(info, command=text.yview)
         text.configure(yscrollcommand=bar.set)
@@ -374,7 +414,7 @@ class App:
         hint = "Откройте запись для просмотра исходных данных и результата." if history else (
             "Двойной щелчок по строке открывает её для изменения.")
         top = self.title(TITLES[key], hint)
-        wrap = panel(self.body)
+        wrap = card(self.body)
         wrap.pack(fill="both", expand=True)
         columns = [name for name, _ in layouts[key]]
         tree = self.tree = ttk.Treeview(wrap, columns=columns, show="headings", selectmode="browse")
@@ -387,7 +427,7 @@ class App:
         for name, width in layouts[key]:
             tree.heading(name, text=name, anchor="w")
             tree.column(name, width=width, minwidth=width-10, anchor="w")
-        tree.tag_configure("even", background="#f5f9fb")
+        tree.tag_configure("even", background="#FAF9FD")
         short = {PASS: "Выполнены", FAIL: "Не выполнен", UNKNOWN: "Нет данных"}
         for idx, r in enumerate(records):
             if history:
@@ -454,9 +494,9 @@ class App:
         win.title(TITLES[key])
         win.transient(self.root)
         win.grab_set()
-        box = panel(win, padx=22, pady=16)
+        box = card(win, padx=24, pady=20)
         box.pack(expand=True, fill="both")
-        label(box, "Изменить запись" if record else "Новая запись", 20, INK, True).grid(
+        label(box, "Изменить запись" if record else "Новая запись", 20, PURPLE, True).grid(
             row=0, column=0, columnspan=2, sticky="w", pady=(0, 12))
         widgets = {}
         box.columnconfigure(1, weight=1)
